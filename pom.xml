@@ -18,5 +18,6 @@
         <module>services/identity-service</module>
         <module>services/api-gateway</module>
         <module>services/record-service</module>
+        <module>services/review-service</module>
     </modules>
 </project>
