@@ -1,0 +1,15 @@
+{
+  "eventId": "0193f6c3-0000-7000-8000-000000000007",
+  "eventType": "AccountSelfDeletionRequested",
+  "eventVersion": 1,
+  "occurredAt": "2026-12-17T18:04:11.532Z",
+  "producer": "identity-service",
+  "aggregateType": "User",
+  "aggregateId": "0193f6c2-7a1e-7c4b-9d10-5be2f1a7c001",
+  "correlationId": "0193f6c3-0000-7000-8000-000000000007",
+  "payload": {
+    "userId": "0193f6c2-7a1e-7c4b-9d10-5be2f1a7c001",
+    "keepRecords": true,
+    "isAuthor": true
+  }
+}

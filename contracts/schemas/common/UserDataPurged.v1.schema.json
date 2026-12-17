@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nba-encyclopedia.local/schemas/common/UserDataPurged.v1.schema.json",
+  "title": "UserDataPurged v1",
+  "description": "Published by each service once it has purged a deleted user's data. The deletion saga ends when every service has sent one.",
+  "allOf": [
+    {
+      "$ref": "../common/envelope.v1.schema.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "UserDataPurged"
+    },
+    "eventVersion": {
+      "const": 1
+    },
+    "aggregateType": {
+      "const": "User"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "userId",
+        "service"
+      ],
+      "properties": {
+        "userId": {
+          "$ref": "../common/envelope.v1.schema.json#/$defs/uuid"
+        },
+        "service": {
+          "type": "string"
+        },
+        "counts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "affectedUserIds": {
+          "type": "array",
+          "items": {
+            "$ref": "../common/envelope.v1.schema.json#/$defs/uuid"
+          },
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nba-encyclopedia.local/schemas/common/envelope.v1.schema.json",
+  "title": "EventEnvelope v1",
+  "description": "Every event on every topic is wrapped in this envelope. The Kafka message key is always aggregateId.",
+  "type": "object",
+  "required": [
+    "eventId",
+    "eventType",
+    "eventVersion",
+    "occurredAt",
+    "producer",
+    "aggregateType",
+    "aggregateId",
+    "correlationId",
+    "payload"
+  ],
+  "properties": {
+    "eventId": {
+      "$ref": "#/$defs/uuid",
+      "description": "Unique id of this event (UUIDv7). Consumers store it in processed_event to stay idempotent."
+    },
+    "eventType": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Za-z]+$",
+      "description": "Event name, for example UserRegistered."
+    },
+    "eventVersion": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Schema version of the payload. A breaking change publishes a new version."
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the state change happened, in UTC."
+    },
+    "producer": {
+      "type": "string",
+      "pattern": "^[a-z]+(-[a-z]+)*$",
+      "description": "Name of the publishing service, for example identity-service."
+    },
+    "aggregateType": {
+      "type": "string",
+      "description": "Kind of thing that changed, for example User or Record."
+    },
+    "aggregateId": {
+      "$ref": "#/$defs/uuid",
+      "description": "Id of the thing that changed. Also the Kafka key, so its events stay in order."
+    },
+    "correlationId": {
+      "$ref": "#/$defs/uuid",
+      "description": "Same for every event in one saga. The first event uses its own eventId."
+    },
+    "causationId": {
+      "$ref": "#/$defs/uuid",
+      "description": "eventId of the event that caused this one. Absent when an API call caused it."
+    },
+    "payload": {
+      "type": "object",
+      "description": "Event-specific data, validated by the event's own schema."
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    }
+  }
+}

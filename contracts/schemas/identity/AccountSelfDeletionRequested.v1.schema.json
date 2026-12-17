@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nba-encyclopedia.local/schemas/identity/AccountSelfDeletionRequested.v1.schema.json",
+  "title": "AccountSelfDeletionRequested v1",
+  "description": "The user deleted their own account. Every service purges their data; records are kept as orphans if keepRecords.",
+  "allOf": [
+    {
+      "$ref": "../common/envelope.v1.schema.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "AccountSelfDeletionRequested"
+    },
+    "eventVersion": {
+      "const": 1
+    },
+    "aggregateType": {
+      "const": "User"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "userId",
+        "keepRecords",
+        "isAuthor"
+      ],
+      "properties": {
+        "userId": {
+          "$ref": "../common/envelope.v1.schema.json#/$defs/uuid"
+        },
+        "keepRecords": {
+          "type": "boolean"
+        },
+        "isAuthor": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

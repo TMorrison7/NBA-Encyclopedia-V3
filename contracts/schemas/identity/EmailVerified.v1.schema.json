@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nba-encyclopedia.local/schemas/identity/EmailVerified.v1.schema.json",
+  "title": "EmailVerified v1",
+  "description": "The user confirmed their email and is now ACTIVE.",
+  "allOf": [
+    {
+      "$ref": "../common/envelope.v1.schema.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "EmailVerified"
+    },
+    "eventVersion": {
+      "const": 1
+    },
+    "aggregateType": {
+      "const": "User"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "userId"
+      ],
+      "properties": {
+        "userId": {
+          "$ref": "../common/envelope.v1.schema.json#/$defs/uuid"
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

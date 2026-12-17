@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nba-encyclopedia.local/schemas/identity/RoleRevoked.v1.schema.json",
+  "title": "RoleRevoked v1",
+  "description": "A role was removed from a user.",
+  "allOf": [
+    {
+      "$ref": "../common/envelope.v1.schema.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "RoleRevoked"
+    },
+    "eventVersion": {
+      "const": 1
+    },
+    "aggregateType": {
+      "const": "User"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "userId",
+        "role"
+      ],
+      "properties": {
+        "userId": {
+          "$ref": "../common/envelope.v1.schema.json#/$defs/uuid"
+        },
+        "role": {
+          "enum": [
+            "READER",
+            "AUTHOR",
+            "ADMIN",
+            "SUPER_ADMIN"
+          ]
+        },
+        "by": {
+          "$ref": "../common/envelope.v1.schema.json#/$defs/uuid"
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

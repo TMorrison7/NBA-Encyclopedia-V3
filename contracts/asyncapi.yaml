@@ -1,0 +1,73 @@
+asyncapi: 3.0.0
+info:
+  title: NBA Encyclopedia events
+  version: 0.1.0
+  description: |
+    Every topic, who publishes to it and who consumes it.
+    One topic per producing service; each has a dead-letter topic named <topic>.DLT.
+    The Kafka message key is always the envelope's aggregateId.
+    Only the identity topic is filled in so far; other services add theirs as they are built.
+
+defaultContentType: application/json
+
+servers:
+  local:
+    host: localhost:9092
+    protocol: kafka
+    description: Single KRaft broker from the nba-local-dev Compose file.
+
+channels:
+  identityEvents:
+    address: identity.events.v1
+    description: Account lifecycle and roles. Key = userId.
+    messages:
+      UserRegistered:
+        $ref: '#/components/messages/UserRegistered'
+      EmailVerificationRequested:
+        $ref: '#/components/messages/EmailVerificationRequested'
+      EmailVerified:
+        $ref: '#/components/messages/EmailVerified'
+      RoleGranted:
+        $ref: '#/components/messages/RoleGranted'
+      RoleRevoked:
+        $ref: '#/components/messages/RoleRevoked'
+      AccountStatusChanged:
+        $ref: '#/components/messages/AccountStatusChanged'
+      AccountSelfDeletionRequested:
+        $ref: '#/components/messages/AccountSelfDeletionRequested'
+      UserDataPurged:
+        $ref: '#/components/messages/UserDataPurged'
+
+operations:
+  publishIdentityEvents:
+    action: send
+    summary: identity-service publishes through its transactional outbox.
+    channel:
+      $ref: '#/channels/identityEvents'
+  # Consumers, from the design doc's event catalog:
+  #   UserRegistered               -> profile, notification
+  #   EmailVerificationRequested   -> notification (sends the email)
+  #   EmailVerified                -> profile
+  #   RoleGranted / RoleRevoked    -> review, profile, search
+  #   AccountStatusChanged         -> every service that gates writes
+  #   AccountSelfDeletionRequested -> profile, record, engagement, moderation, search, notification
+  #   UserDataPurged               -> notification
+
+components:
+  messages:
+    UserRegistered:
+      payload: { $ref: './schemas/identity/UserRegistered.v1.schema.json' }
+    EmailVerificationRequested:
+      payload: { $ref: './schemas/identity/EmailVerificationRequested.v1.schema.json' }
+    EmailVerified:
+      payload: { $ref: './schemas/identity/EmailVerified.v1.schema.json' }
+    RoleGranted:
+      payload: { $ref: './schemas/identity/RoleGranted.v1.schema.json' }
+    RoleRevoked:
+      payload: { $ref: './schemas/identity/RoleRevoked.v1.schema.json' }
+    AccountStatusChanged:
+      payload: { $ref: './schemas/identity/AccountStatusChanged.v1.schema.json' }
+    AccountSelfDeletionRequested:
+      payload: { $ref: './schemas/identity/AccountSelfDeletionRequested.v1.schema.json' }
+    UserDataPurged:
+      payload: { $ref: './schemas/common/UserDataPurged.v1.schema.json' }
