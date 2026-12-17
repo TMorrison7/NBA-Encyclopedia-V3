@@ -1,0 +1,61 @@
+spring:
+  application:
+    name: identity-service
+  threads:
+    virtual:
+      enabled: true          # every request runs on a cheap virtual thread
+  datasource:
+    # preserveInstants/connectionTimeZone keep Instant values in UTC (needed by the authorization server tables)
+    url: jdbc:mysql://${IDENTITY_DB_HOST:localhost}:${IDENTITY_DB_PORT:3307}/identity_db?preserveInstants=true&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
+    username: identity_svc
+    password: ${IDENTITY_DB_PASSWORD}   # from an environment variable, never committed
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate     # Flyway owns the schema; Hibernate only checks it matches
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+  mvc:
+    problemdetails:
+      enabled: true          # errors come back as RFC 9457 Problem Details JSON
+
+server:
+  port: 9000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info
+  endpoint:
+    health:
+      probes:
+        enabled: true        # /actuator/health/liveness and /readiness
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTEL_ENDPOINT:http://localhost:4318}/v1/traces
+  otlp:
+    metrics:
+      export:
+        url: ${OTEL_ENDPOINT:http://localhost:4318}/v1/metrics
+
+identity:
+  issuer: ${IDENTITY_ISSUER:http://localhost:9000}
+  # Link put in verification emails. The frontend page reads ?token= and calls POST /users/verify.
+  verification-url: ${IDENTITY_VERIFICATION_URL:http://localhost:4200/verify-email}
+  verification-token-ttl: 24h
+  # The account with this email becomes super admin when it verifies its email.
+  super-admin-email: ${IDENTITY_SUPER_ADMIN_EMAIL:}
+  web-client:
+    client-id: nba-web
+    redirect-uri: ${IDENTITY_WEB_REDIRECT_URI:http://localhost:4200/callback}
+  outbox:
+    relay-interval: 500ms
+    batch-size: 100
+    keep-published-for: 7d

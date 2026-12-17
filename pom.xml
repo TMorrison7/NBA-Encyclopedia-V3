@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+      Aggregator only: lets you build every service with one command.
+      It is deliberately NOT the parent of the services. Each service inherits
+      straight from Spring Boot, so it stays independent and could move to its own repo.
+    -->
+    <groupId>com.nbaencyclopedia</groupId>
+    <artifactId>nba-encyclopedia</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <modules>
+        <module>services/identity-service</module>
+    </modules>
+</project>
