@@ -16,5 +16,6 @@
 
     <modules>
         <module>services/identity-service</module>
+        <module>services/api-gateway</module>
     </modules>
 </project>
