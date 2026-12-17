@@ -15,7 +15,7 @@ class UserAccountTest {
     private final Instant now = Instant.parse("2026-12-17T12:00:00Z");
 
     private UserAccount newAccount() {
-        return UserAccount.register(UUID.randomUUID(), "fan@example.com", "{bcrypt}hash", LocalDate.of(1999, 4, 12), now);
+        return UserAccount.register(UUID.randomUUID(), "KobeFan_24", "fan@example.com", "{bcrypt}hash", LocalDate.of(1999, 4, 12), now);
     }
 
     @Test

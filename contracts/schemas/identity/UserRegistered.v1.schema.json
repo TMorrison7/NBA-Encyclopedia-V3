@@ -29,6 +29,11 @@
         "userId": {
           "$ref": "../common/envelope.v1.schema.json#/$defs/uuid"
         },
+        "username": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_]{3,30}$",
+          "description": "Public handle, unique ignoring case. Optional in v1 because it was added after v1 shipped (compatible change)."
+        },
         "email": {
           "type": "string",
           "format": "email"

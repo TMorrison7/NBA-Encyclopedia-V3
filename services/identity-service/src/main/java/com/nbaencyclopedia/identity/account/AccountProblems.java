@@ -26,6 +26,11 @@ public final class AccountProblems {
                 "An account with this email already exists.");
     }
 
+    public static ErrorResponseException usernameTaken() {
+        return problem(HttpStatus.CONFLICT, "username-taken", "Username already taken",
+                "Another account already uses this username.");
+    }
+
     public static ErrorResponseException invalidVerificationToken() {
         return problem(HttpStatus.BAD_REQUEST, "invalid-verification-token", "Invalid verification link",
                 "This verification link is invalid, already used or expired. Request a new one.");

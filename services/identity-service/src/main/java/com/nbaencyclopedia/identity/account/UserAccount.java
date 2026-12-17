@@ -30,6 +30,10 @@ public class UserAccount {
     @Id
     private UUID id;
 
+    /** Public handle. Unique ignoring case (enforced by the database collation). */
+    @Column(nullable = false, unique = true, length = 30)
+    private String username;
+
     @Column(nullable = false, unique = true)
     private String email;
 
@@ -67,9 +71,10 @@ public class UserAccount {
         // for JPA
     }
 
-    public static UserAccount register(UUID id, String email, String passwordHash, LocalDate dateOfBirth, Instant now) {
+    public static UserAccount register(UUID id, String username, String email, String passwordHash, LocalDate dateOfBirth, Instant now) {
         UserAccount account = new UserAccount();
         account.id = id;
+        account.username = username;
         account.email = email;
         account.passwordHash = passwordHash;
         account.dateOfBirth = dateOfBirth;
@@ -124,6 +129,7 @@ public class UserAccount {
     }
 
     public UUID getId() { return id; }
+    public String getUsername() { return username; }
     public String getEmail() { return email; }
     public String getPasswordHash() { return passwordHash; }
     public LocalDate getDateOfBirth() { return dateOfBirth; }

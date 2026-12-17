@@ -12,6 +12,7 @@ import java.util.HexFormat;
 import java.util.Locale;
 import java.util.UUID;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -55,18 +56,29 @@ public class AccountService {
     }
 
     @Transactional
-    public UserAccount signUp(String rawEmail, String rawPassword, LocalDate dateOfBirth) {
+    public UserAccount signUp(String rawUsername, String rawEmail, String rawPassword, LocalDate dateOfBirth) {
+        String username = rawUsername.trim();
         String email = normalize(rawEmail);
+        // Friendly early checks. The unique indexes are the real guarantee: two signups racing
+        // for the same name both pass these checks, and the database rejects the second (see saveAndFlush).
         if (accounts.existsByEmail(email)) {
             throw AccountProblems.emailTaken();
         }
+        if (accounts.existsByUsername(username)) {
+            throw AccountProblems.usernameTaken();
+        }
         Instant now = clock.instant();
         // bcrypt via DelegatingPasswordEncoder: the hash is stored as "{bcrypt}$2a$10$..."
-        UserAccount account = UserAccount.register(Ids.newId(), email, passwordEncoder.encode(rawPassword), dateOfBirth, now);
-        accounts.save(account);
+        UserAccount account = UserAccount.register(Ids.newId(), username, email, passwordEncoder.encode(rawPassword), dateOfBirth, now);
+        try {
+            accounts.saveAndFlush(account); // flush now so a unique-index clash surfaces here, not at commit
+        } catch (DataIntegrityViolationException e) {
+            String message = String.valueOf(e.getMostSpecificCause().getMessage());
+            throw message.contains("uk_user_account_username") ? AccountProblems.usernameTaken() : AccountProblems.emailTaken();
+        }
 
         UUID registeredEventId = outbox.append(account.getId(),
-                new UserRegistered(account.getId(), email, dateOfBirth));
+                new UserRegistered(account.getId(), username, email, dateOfBirth));
         String link = issueVerificationToken(account, now);
         outbox.append(account.getId(), new EmailVerificationRequested(account.getId(), email, link),
                 registeredEventId, registeredEventId);

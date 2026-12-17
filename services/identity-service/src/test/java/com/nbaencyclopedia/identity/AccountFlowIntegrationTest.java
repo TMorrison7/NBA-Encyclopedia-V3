@@ -27,6 +27,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -46,6 +47,7 @@ class AccountFlowIntegrationTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired JsonMapper json;
     @Autowired KafkaConnectionDetails kafka;
+    @Autowired UserDetailsService userDetails;
 
     @Test
     void signupStoresBcryptHashAndPublishesEventsThroughTheOutbox() throws Exception {
@@ -65,6 +67,7 @@ class AccountFlowIntegrationTest {
         JsonNode verification = json.readTree(records.get(1).value());
         assertThat(registered.get("eventType").asString()).isEqualTo("UserRegistered");
         assertThat(registered.get("payload").get("email").asString()).isEqualTo("fan@example.com");
+        assertThat(registered.get("payload").get("username").asString()).isEqualTo("Fan");
         assertThat(verification.get("eventType").asString()).isEqualTo("EmailVerificationRequested");
         // Same saga: the second event points back at the first.
         assertThat(verification.get("correlationId")).isEqualTo(registered.get("eventId"));
@@ -104,13 +107,32 @@ class AccountFlowIntegrationTest {
     void duplicateEmailAndBadInputAreProblemDetails() throws Exception {
         signUp("dupe@example.com");
         mvc.perform(post("/users").contentType(MediaType.APPLICATION_JSON)
-                        .content(signupJson("DUPE@example.com")))
+                        .content(signupJson("other_name", "DUPE@example.com")))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.title").value("Email already registered"));
 
         mvc.perform(post("/users").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"not-an-email\",\"password\":\"short\",\"dateOfBirth\":\"2999-01-01\"}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void usernamesAreUniqueIgnoringCase() throws Exception {
+        mvc.perform(post("/users").contentType(MediaType.APPLICATION_JSON).content(signupJson("KobeFan", "kobe1@example.com")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.username").value("KobeFan"));
+        mvc.perform(post("/users").contentType(MediaType.APPLICATION_JSON).content(signupJson("kobefan", "kobe2@example.com")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Username already taken"));
+        mvc.perform(post("/users").contentType(MediaType.APPLICATION_JSON).content(signupJson("no spaces!", "kobe3@example.com")))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void loginAcceptsUsernameOrEmailButAlwaysSignsInAsTheEmail() throws Exception {
+        signUp("dual_login@example.com");
+        assertThat(userDetails.loadUserByUsername("DUAL_LOGIN").getUsername()).isEqualTo("dual_login@example.com");
+        assertThat(userDetails.loadUserByUsername("Dual_Login@Example.com").getUsername()).isEqualTo("dual_login@example.com");
     }
 
     @Test
@@ -138,8 +160,14 @@ class AccountFlowIntegrationTest {
                 .andReturn().getResponse().getContentAsString();
     }
 
+    /** Username defaults to the email part before "@", with dashes swapped for underscores. */
     private static String signupJson(String email) {
-        return "{\"email\":\"" + email + "\",\"password\":\"correct-horse-battery\",\"dateOfBirth\":\"1999-04-12\"}";
+        return signupJson(email.substring(0, email.indexOf('@')).replace('-', '_'), email);
+    }
+
+    private static String signupJson(String username, String email) {
+        return "{\"username\":\"" + username + "\",\"email\":\"" + email
+                + "\",\"password\":\"correct-horse-battery\",\"dateOfBirth\":\"1999-04-12\"}";
     }
 
     /** The raw token only exists in the email link, which travels in the EmailVerificationRequested event. */

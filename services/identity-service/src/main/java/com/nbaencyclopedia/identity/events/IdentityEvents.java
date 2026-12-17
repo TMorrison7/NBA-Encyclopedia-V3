@@ -27,7 +27,7 @@ public final class IdentityEvents {
         }
     }
 
-    public record UserRegistered(UUID userId, String email, LocalDate dateOfBirth) implements IdentityEvent {
+    public record UserRegistered(UUID userId, String username, String email, LocalDate dateOfBirth) implements IdentityEvent {
         public String eventType() { return "UserRegistered"; }
     }
 
