@@ -8,7 +8,7 @@ import com.nbaencyclopedia.identity.account.Role;
 
 /**
  * Payloads of the events this service publishes. They mirror
- * contracts/schemas/identity/*.v1.schema.json; the contract test checks they still match.
+ * contracts/schemas/identity/*.v1.schema.json. Keep them in step when either changes.
  * Other services do NOT import these classes: each writes its own from the schemas.
  */
 public final class IdentityEvents {
