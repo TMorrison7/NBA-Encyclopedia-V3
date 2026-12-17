@@ -1,0 +1,12 @@
+# Build output
+target/
+node_modules/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Secrets: never commit these
+.env
+*.local.properties
