@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nba-encyclopedia.local/schemas/review/ReviewStarted.v1.schema.json",
+  "title": "ReviewStarted v1",
+  "description": "A case left the queue and is IN_REVIEW. Admins can vote until deadlineAt.",
+  "allOf": [
+    {
+      "$ref": "../common/envelope.v1.schema.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "ReviewStarted"
+    },
+    "eventVersion": {
+      "const": 1
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "caseId",
+        "caseType",
+        "subjectId",
+        "deadlineAt"
+      ],
+      "properties": {
+        "caseId": {
+          "$ref": "../common/envelope.v1.schema.json#/$defs/uuid"
+        },
+        "caseType": {
+          "enum": [
+            "RECORD_NEW",
+            "RECORD_EDIT",
+            "AUTHOR_APPLICATION",
+            "ADOPTION",
+            "FLAGGED_COMMENT",
+            "DELETION_TRIAL",
+            "POLL_TIEBREAK",
+            "LINK_REMOVAL"
+          ]
+        },
+        "subjectId": {
+          "$ref": "../common/envelope.v1.schema.json#/$defs/uuid"
+        },
+        "deadlineAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

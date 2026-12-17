@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nba-encyclopedia.local/schemas/review/RecordAccepted.v1.schema.json",
+  "title": "RecordAccepted v1",
+  "description": "A record or edit reached its required approvals (QUORUM) or the super admin accepted it (OVERRIDE).",
+  "allOf": [
+    {
+      "$ref": "../common/envelope.v1.schema.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "RecordAccepted"
+    },
+    "eventVersion": {
+      "const": 1
+    },
+    "aggregateType": {
+      "const": "Record"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "caseId",
+        "recordId",
+        "versionId",
+        "decidedBy",
+        "approvals"
+      ],
+      "properties": {
+        "caseId": {
+          "$ref": "../common/envelope.v1.schema.json#/$defs/uuid"
+        },
+        "recordId": {
+          "$ref": "../common/envelope.v1.schema.json#/$defs/uuid"
+        },
+        "versionId": {
+          "$ref": "../common/envelope.v1.schema.json#/$defs/uuid"
+        },
+        "decidedBy": {
+          "enum": [
+            "QUORUM",
+            "TIMEOUT",
+            "OVERRIDE"
+          ]
+        },
+        "approvals": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

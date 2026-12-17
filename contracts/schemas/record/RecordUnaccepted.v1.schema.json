@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nba-encyclopedia.local/schemas/record/RecordUnaccepted.v1.schema.json",
+  "title": "RecordUnaccepted v1",
+  "description": "A submitted version was not accepted. The author can submit again after resubmitAfter.",
+  "allOf": [
+    {
+      "$ref": "../common/envelope.v1.schema.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "RecordUnaccepted"
+    },
+    "eventVersion": {
+      "const": 1
+    },
+    "aggregateType": {
+      "const": "Record"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "recordId",
+        "versionId",
+        "authorId",
+        "resubmitAfter"
+      ],
+      "properties": {
+        "recordId": {
+          "$ref": "../common/envelope.v1.schema.json#/$defs/uuid"
+        },
+        "versionId": {
+          "$ref": "../common/envelope.v1.schema.json#/$defs/uuid"
+        },
+        "authorId": {
+          "$ref": "../common/envelope.v1.schema.json#/$defs/uuid"
+        },
+        "resubmitAfter": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nba-encyclopedia.local/schemas/record/RecordPublished.v1.schema.json",
+  "title": "RecordPublished v1",
+  "description": "A version was accepted and is now the live version. Search indexes it; notification tells the author.",
+  "allOf": [
+    {
+      "$ref": "../common/envelope.v1.schema.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "RecordPublished"
+    },
+    "eventVersion": {
+      "const": 1
+    },
+    "aggregateType": {
+      "const": "Record"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "recordId",
+        "versionId",
+        "type",
+        "title",
+        "authorId"
+      ],
+      "properties": {
+        "recordId": {
+          "$ref": "../common/envelope.v1.schema.json#/$defs/uuid"
+        },
+        "versionId": {
+          "$ref": "../common/envelope.v1.schema.json#/$defs/uuid"
+        },
+        "type": {
+          "enum": [
+            "PLAYER",
+            "TEAM",
+            "SEASON",
+            "GAME",
+            "COACH",
+            "EXECUTIVE",
+            "AWARD",
+            "PLAYOFFS"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "summary": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1000
+        },
+        "authorId": {
+          "$ref": "../common/envelope.v1.schema.json#/$defs/uuid"
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

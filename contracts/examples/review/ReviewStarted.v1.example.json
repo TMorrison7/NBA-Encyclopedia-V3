@@ -1,0 +1,17 @@
+{
+  "eventId": "0193f6d1-0000-7000-8000-000000000005",
+  "eventType": "ReviewStarted",
+  "eventVersion": 1,
+  "occurredAt": "2026-12-17T18:04:11.532Z",
+  "producer": "review-service",
+  "aggregateType": "Record",
+  "aggregateId": "0193f6d0-1111-7c4b-9d10-5be2f1a7c001",
+  "correlationId": "0193f6d1-0000-7000-8000-000000000001",
+  "payload": {
+    "caseId": "0193f6d0-3333-7c4b-9d10-5be2f1a7c001",
+    "caseType": "RECORD_NEW",
+    "subjectId": "0193f6d0-1111-7c4b-9d10-5be2f1a7c001",
+    "deadlineAt": "2026-12-24T18:04:11.532Z"
+  },
+  "causationId": "0193f6d1-0000-7000-8000-000000000001"
+}

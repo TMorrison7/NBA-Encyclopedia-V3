@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nba-encyclopedia.local/schemas/review/RecordRejectedByTimeout.v1.schema.json",
+  "title": "RecordRejectedByTimeout v1",
+  "description": "A record or edit was not accepted: its window ended without enough approvals (TIMEOUT), or the super admin unaccepted it (OVERRIDE).",
+  "allOf": [
+    {
+      "$ref": "../common/envelope.v1.schema.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "RecordRejectedByTimeout"
+    },
+    "eventVersion": {
+      "const": 1
+    },
+    "aggregateType": {
+      "const": "Record"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "caseId",
+        "recordId",
+        "versionId",
+        "decidedBy",
+        "approvals"
+      ],
+      "properties": {
+        "caseId": {
+          "$ref": "../common/envelope.v1.schema.json#/$defs/uuid"
+        },
+        "recordId": {
+          "$ref": "../common/envelope.v1.schema.json#/$defs/uuid"
+        },
+        "versionId": {
+          "$ref": "../common/envelope.v1.schema.json#/$defs/uuid"
+        },
+        "decidedBy": {
+          "enum": [
+            "QUORUM",
+            "TIMEOUT",
+            "OVERRIDE"
+          ]
+        },
+        "approvals": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nba-encyclopedia.local/schemas/record/RecordSubmitted.v1.schema.json",
+  "title": "RecordSubmitted v1",
+  "description": "An author submitted a draft for review. Review opens a case. isEdit is true when the record already has a live version.",
+  "allOf": [
+    {
+      "$ref": "../common/envelope.v1.schema.json"
+    }
+  ],
+  "properties": {
+    "eventType": {
+      "const": "RecordSubmitted"
+    },
+    "eventVersion": {
+      "const": 1
+    },
+    "aggregateType": {
+      "const": "Record"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "recordId",
+        "versionId",
+        "isEdit",
+        "authorId",
+        "keepPreviousVisible",
+        "title",
+        "type"
+      ],
+      "properties": {
+        "recordId": {
+          "$ref": "../common/envelope.v1.schema.json#/$defs/uuid"
+        },
+        "versionId": {
+          "$ref": "../common/envelope.v1.schema.json#/$defs/uuid"
+        },
+        "isEdit": {
+          "type": "boolean"
+        },
+        "authorId": {
+          "$ref": "../common/envelope.v1.schema.json#/$defs/uuid"
+        },
+        "keepPreviousVisible": {
+          "type": "boolean"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "type": {
+          "enum": [
+            "PLAYER",
+            "TEAM",
+            "SEASON",
+            "GAME",
+            "COACH",
+            "EXECUTIVE",
+            "AWARD",
+            "PLAYOFFS"
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}
