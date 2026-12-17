@@ -97,6 +97,13 @@ class ReviewFlowIntegrationTest {
         vote(caseId, UUID.randomUUID()).andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.title").value("Not an active admin"));
 
+        // An author appointed admin after submitting can't vote on their own record.
+        UUID formerAuthor = appointAdmins(1).get(0);
+        UUID ownRecord = UUID.randomUUID();
+        submitRecord(ownRecord, false, formerAuthor);
+        vote(awaitCase(ownRecord, "IN_REVIEW"), formerAuthor).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.title").value("Can't vote on your own submission"));
+
         // Readers can't reach the queues at all.
         mvc.perform(get("/cases").with(user(UUID.randomUUID(), "READER"))).andExpect(status().isForbidden());
 
@@ -181,12 +188,16 @@ class ReviewFlowIntegrationTest {
     }
 
     private UUID submitRecord(UUID recordId, boolean isEdit) throws Exception {
+        return submitRecord(recordId, isEdit, UUID.randomUUID());
+    }
+
+    private UUID submitRecord(UUID recordId, boolean isEdit, UUID authorId) throws Exception {
         UUID versionId = UUID.randomUUID();
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("recordId", recordId);
         payload.put("versionId", versionId);
         payload.put("isEdit", isEdit);
-        payload.put("authorId", UUID.randomUUID());
+        payload.put("authorId", authorId);
         payload.put("keepPreviousVisible", true);
         payload.put("title", "LeBron James");
         payload.put("type", "PLAYER");

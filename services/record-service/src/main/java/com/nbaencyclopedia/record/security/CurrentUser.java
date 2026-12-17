@@ -23,7 +23,22 @@ public record CurrentUser(UUID userId, List<String> roles, String accountStatus)
     }
 
     public boolean isAdmin() {
-        return roles.contains("ADMIN");
+        return roles.contains("ADMIN") || roles.contains("SUPER_ADMIN");
+    }
+
+    /**
+     * Admins judge records, so they don't write them (Tre', 2026-12-17). This holds even
+     * for a user who is also an AUTHOR: the admin role wins. Checked on every write, so
+     * an author appointed admin can no longer edit or submit their old drafts either.
+     */
+    public CurrentUser requireNotAdmin() {
+        if (isAdmin()) {
+            ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN,
+                    "Admins review records, so they can't create, edit or submit them.");
+            body.setTitle("Admins can't write records");
+            throw new ErrorResponseException(HttpStatus.FORBIDDEN, body, null);
+        }
+        return this;
     }
 
     /** Suspended or pending-deletion users can read but not write. */

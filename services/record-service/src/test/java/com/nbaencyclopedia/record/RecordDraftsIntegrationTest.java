@@ -74,6 +74,22 @@ class RecordDraftsIntegrationTest {
     }
 
     @Test
+    void adminsCannotWriteRecordsEvenIfTheyAreAlsoAuthors() throws Exception {
+        mvc.perform(post("/records").with(user(author, "ACTIVE", "READER", "AUTHOR", "ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON).content(LEBRON))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.title").value("Admins can't write records"));
+
+        // An author appointed admin later can't edit or submit their old draft either.
+        UUID id = create(author);
+        mvc.perform(put("/records/" + id + "/draft").with(user(author, "ACTIVE", "READER", "AUTHOR", "ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"x\",\"body\":{}}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/records/" + id + "/submit").with(user(author, "ACTIVE", "READER", "AUTHOR", "ADMIN")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void suspendedAuthorsCannotWrite() throws Exception {
         mvc.perform(post("/records").with(user(author, "SUSPENDED", "READER", "AUTHOR"))
                         .contentType(MediaType.APPLICATION_JSON).content(LEBRON))

@@ -122,6 +122,10 @@ public class ReviewEngine {
                 throw ReviewProblems.notAnActiveAdmin();
             }
             ReviewCase reviewCase = cases.findById(caseId).orElseThrow(ReviewProblems::caseNotFound);
+            if (admin.userId().equals(reviewCase.getSubjectOwnerId())) {
+                // Admins can't write records, but one submitted before its author was appointed can still be here.
+                throw ReviewProblems.ownSubmission();
+            }
             if (votes.findByCaseIdAndAdminId(caseId, admin.userId()).isPresent()) {
                 return reviewCase;
             }

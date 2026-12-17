@@ -27,6 +27,11 @@ public final class ReviewProblems {
                 "Only current admins can vote. If you were just appointed, try again in a moment.");
     }
 
+    public static ErrorResponseException ownSubmission() {
+        return problem(HttpStatus.FORBIDDEN, "own-submission", "Can't vote on your own submission",
+                "This case is about something you submitted. Other admins decide it.");
+    }
+
     public static ErrorResponseException notOpenForVotes(CaseState state) {
         return problem(HttpStatus.CONFLICT, "case-not-open-for-votes", "Case not open for votes",
                 "Votes are only accepted while a case is IN_REVIEW. This case is " + state + ".");

@@ -29,7 +29,7 @@ public class RecordService {
 
     @Transactional
     public Record createDraft(CurrentUser author, RecordType type, RecordVersion.Content content) {
-        author.requireActive();
+        author.requireActive().requireNotAdmin();
         return records.save(Record.create(Ids.newId(), Ids.newId(), type, author.userId(), content, clock.instant()));
     }
 
@@ -55,7 +55,7 @@ public class RecordService {
     }
 
     private Record ownedRecord(CurrentUser author, UUID recordId) {
-        author.requireActive();
+        author.requireActive().requireNotAdmin();
         Record record = records.findWithVersionsById(recordId)
                 .filter(r -> r.getLifecycle() == Lifecycle.ACTIVE)
                 .orElseThrow(RecordProblems::notFound);
