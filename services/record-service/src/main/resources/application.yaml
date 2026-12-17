@@ -12,6 +12,15 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+    consumer:
+      group-id: record-service      # each service reads every event once, as its own group
+      auto-offset-reset: earliest
   mvc:
     problemdetails:
       enabled: true
@@ -46,3 +55,11 @@ management:
     metrics:
       export:
         url: ${OTEL_ENDPOINT:http://localhost:4318}/v1/metrics
+
+record:
+  # DECIDED: an unaccepted record can be resubmitted after 21 days.
+  resubmit-cooldown: 21d
+  outbox:
+    relay-interval: 500ms
+    batch-size: 100
+    keep-published-for: 7d
