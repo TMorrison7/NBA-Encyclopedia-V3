@@ -13,10 +13,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -24,7 +21,6 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
-import org.testcontainers.mysql.MySQLContainer;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -34,17 +30,8 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(RecordDraftsIntegrationTest.Containers.class)
+@Import(TestcontainersConfiguration.class)
 class RecordDraftsIntegrationTest {
-
-    @TestConfiguration(proxyBeanMethods = false)
-    static class Containers {
-        @Bean
-        @ServiceConnection
-        MySQLContainer mysql() {
-            return new MySQLContainer("mysql:8.4").withDatabaseName("record_db");
-        }
-    }
 
     @Autowired MockMvc mvc;
     @Autowired JsonMapper json;
@@ -87,6 +74,22 @@ class RecordDraftsIntegrationTest {
     }
 
     @Test
+    void adminsCannotWriteRecordsEvenIfTheyAreAlsoAuthors() throws Exception {
+        mvc.perform(post("/records").with(user(author, "ACTIVE", "READER", "AUTHOR", "ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON).content(LEBRON))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.title").value("Admins can't write records"));
+
+        // An author appointed admin later can't edit or submit their old draft either.
+        UUID id = create(author);
+        mvc.perform(put("/records/" + id + "/draft").with(user(author, "ACTIVE", "READER", "AUTHOR", "ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"x\",\"body\":{}}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/records/" + id + "/submit").with(user(author, "ACTIVE", "READER", "AUTHOR", "ADMIN")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void suspendedAuthorsCannotWrite() throws Exception {
         mvc.perform(post("/records").with(user(author, "SUSPENDED", "READER", "AUTHOR"))
                         .contentType(MediaType.APPLICATION_JSON).content(LEBRON))
@@ -113,7 +116,7 @@ class RecordDraftsIntegrationTest {
         mvc.perform(get("/records").param("authorId", author.toString()).param("status", "DRAFT"))
                 .andExpect(status().isForbidden());
 
-        // Simulate the review saga accepting version 1 (built in the next step).
+        // Shortcut: accept version 1 directly in the database (RecordReviewSagaIntegrationTest does it with events).
         jdbc.update("UPDATE record_version SET status = 'ACCEPTED' WHERE record_id = UUID_TO_BIN(?)", id.toString());
         jdbc.update("UPDATE record SET live_version_id = (SELECT id FROM record_version WHERE record_id = UUID_TO_BIN(?)) "
                 + "WHERE id = UUID_TO_BIN(?)", id.toString(), id.toString());
@@ -142,7 +145,7 @@ class RecordDraftsIntegrationTest {
     }
 
     /** A token like identity-service issues: sub = userId, roles, account_status. */
-    private static RequestPostProcessor user(UUID userId, String accountStatus, String... roles) {
+    static RequestPostProcessor user(UUID userId, String accountStatus, String... roles) {
         return jwt()
                 .jwt(token -> token.subject(userId.toString())
                         .claim("roles", List.of(roles))

@@ -83,6 +83,50 @@ public class RecordVersion {
         this.updatedAt = now;
     }
 
+    // ---- review lifecycle. Each step is guarded by the current status, so a
+    // ---- replayed event finds the status already moved and changes nothing.
+
+    void submit(boolean keepPreviousVisible, Instant now) {
+        this.status = VersionStatus.PENDING;
+        this.keepPreviousVisible = keepPreviousVisible;
+        this.submittedAt = now;
+        this.updatedAt = now;
+    }
+
+    boolean linkCase(UUID caseId, Instant now) {
+        if (!isUnderReview() || reviewCaseId != null) {
+            return false;
+        }
+        this.reviewCaseId = caseId;
+        this.updatedAt = now;
+        return true;
+    }
+
+    boolean startReview(Instant now) {
+        if (status != VersionStatus.PENDING) {
+            return false;
+        }
+        this.status = VersionStatus.IN_REVIEW;
+        this.updatedAt = now;
+        return true;
+    }
+
+    void decide(VersionStatus outcome, Instant now) {
+        this.status = outcome;
+        this.decidedAt = now;
+        this.updatedAt = now;
+    }
+
+    void supersede(Instant now) {
+        this.status = VersionStatus.SUPERSEDED;
+        this.updatedAt = now;
+    }
+
+    /** Waiting for review (PENDING) or being reviewed (IN_REVIEW). */
+    public boolean isUnderReview() {
+        return status == VersionStatus.PENDING || status == VersionStatus.IN_REVIEW;
+    }
+
     /** The editable part of a version. */
     public record Content(String title, String summary, String bodyJson) {}
 
@@ -92,5 +136,8 @@ public class RecordVersion {
     public String getSummary() { return summary; }
     public String getBodyJson() { return bodyJson; }
     public VersionStatus getStatus() { return status; }
+    public boolean isKeepPreviousVisible() { return keepPreviousVisible; }
+    public UUID getReviewCaseId() { return reviewCaseId; }
+    public Instant getSubmittedAt() { return submittedAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

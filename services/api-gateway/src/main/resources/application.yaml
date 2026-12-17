@@ -20,6 +20,7 @@ gateway:
   services:
     identity: ${IDENTITY_URL:http://localhost:9000}
     record: ${RECORD_URL:http://localhost:8082}
+    review: ${REVIEW_URL:http://localhost:8083}
 
 # One Resilience4j circuit breaker per service (named like the route).
 resilience4j:

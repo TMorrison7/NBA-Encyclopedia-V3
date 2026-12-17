@@ -15,7 +15,7 @@
     <artifactId>record-service</artifactId>
     <version>0.1.0-SNAPSHOT</version>
     <name>record-service</name>
-    <description>Encyclopedia records and their versions: drafts, review status, the live version</description>
+    <description>Encyclopedia records and their versions: drafts, submission for review, the live version</description>
 
     <properties>
         <java.version>25</java.version>
@@ -56,6 +56,12 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- Events: publishes record.events.v1 through the outbox, consumes review.events.v1 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-kafka</artifactId>
+        </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
@@ -94,6 +100,16 @@
         <dependency>
             <groupId>org.testcontainers</groupId>
             <artifactId>testcontainers-mysql</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-kafka</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.awaitility</groupId>
+            <artifactId>awaitility</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

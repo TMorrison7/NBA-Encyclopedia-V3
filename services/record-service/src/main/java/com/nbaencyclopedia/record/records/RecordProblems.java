@@ -1,6 +1,7 @@
 package com.nbaencyclopedia.record.records;
 
 import java.net.URI;
+import java.time.Instant;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -35,5 +36,17 @@ public final class RecordProblems {
     public static ErrorResponseException draftsArePrivate() {
         return problem(HttpStatus.FORBIDDEN, "drafts-are-private", "Drafts are private",
                 "Only the author and admins can list drafts.");
+    }
+
+    public static ErrorResponseException nothingToSubmit() {
+        return problem(HttpStatus.CONFLICT, "nothing-to-submit", "Nothing to submit",
+                "This record has no draft. Save a draft first, then submit it.");
+    }
+
+    public static ErrorResponseException resubmitTooEarly(Instant resubmitAfter) {
+        ErrorResponseException e = problem(HttpStatus.CONFLICT, "resubmit-too-early", "Too early to resubmit",
+                "This record was not accepted. It can be submitted again after " + resubmitAfter + ".");
+        e.getBody().setProperty("resubmitAfter", resubmitAfter.toString());
+        return e;
     }
 }

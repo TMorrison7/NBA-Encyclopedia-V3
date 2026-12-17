@@ -51,6 +51,9 @@ class RecordController {
             @Size(max = 1000) String summary,
             @NotNull JsonNode body) {}
 
+    /** keepPreviousVisible only matters for edits: false hides the live version until the review ends. */
+    record SubmitRequest(boolean keepPreviousVisible) {}
+
     record VersionView(UUID versionId, int number, VersionStatus status, String title, String summary,
                        JsonNode body, Instant updatedAt) {}
 
@@ -75,6 +78,16 @@ class RecordController {
         return view(record, record.currentDraft().orElseThrow());
     }
 
+    /** Sends the draft to review. 202: accepted for processing; the outcome arrives later. */
+    @PostMapping("/records/{id}/submit")
+    @PreAuthorize("hasRole('AUTHOR')")
+    ResponseEntity<RecordView> submit(@PathVariable UUID id, @RequestBody(required = false) SubmitRequest request,
+                                      @AuthenticationPrincipal Jwt jwt) {
+        boolean keepPreviousVisible = request == null || request.keepPreviousVisible();
+        Record record = recordService.submit(CurrentUser.from(jwt), id, keepPreviousVisible);
+        return ResponseEntity.accepted().body(view(record, record.underReview().orElseThrow()));
+    }
+
     // ---- reading ----
 
     /** Public: the live (accepted) version only. */
@@ -84,16 +97,15 @@ class RecordController {
         return view(record, record.liveVersion().orElseThrow());
     }
 
-    /** GET /records?authorId=...            the author's published records (anyone)
-     *  GET /records?authorId=...&status=DRAFT  their drafts (the author or an admin) */
+    /** GET /records?authorId=...              the author's published records (anyone)
+     *  GET /records?authorId=...&status=DRAFT    work in progress with that status (the author or an admin) */
     @GetMapping("/records")
     List<RecordView> listByAuthor(@RequestParam UUID authorId,
                                   @RequestParam(required = false) VersionStatus status,
                                   @AuthenticationPrincipal Jwt jwt) {
-        boolean drafts = status == VersionStatus.DRAFT;
         CurrentUser viewer = jwt == null ? null : CurrentUser.from(jwt);
-        return recordService.listByAuthor(authorId, drafts, viewer).stream()
-                .map(r -> view(r, drafts ? r.currentDraft().orElseThrow() : r.liveVersion().orElseThrow()))
+        return recordService.listByAuthor(authorId, status, viewer).stream()
+                .map(r -> view(r, status == null ? r.liveVersion().orElseThrow() : r.latestWithStatus(status).orElseThrow()))
                 .toList();
     }
 

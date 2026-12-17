@@ -1,5 +1,6 @@
 package com.nbaencyclopedia.record.records;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -87,7 +88,7 @@ public class Record {
      * no new draft can start, so one record never has two submissions at once.
      */
     public RecordVersion saveDraft(UUID newVersionId, RecordVersion.Content content, Instant now) {
-        if (versions.stream().anyMatch(v -> v.getStatus() == VersionStatus.PENDING || v.getStatus() == VersionStatus.IN_REVIEW)) {
+        if (underReview().isPresent()) {
             throw RecordProblems.reviewInProgress();
         }
         RecordVersion draft = currentDraft().orElseGet(() -> {
@@ -101,6 +102,74 @@ public class Record {
         return draft;
     }
 
+    /**
+     * Sends the open draft to review: DRAFT to PENDING. An edit is a submission on a record
+     * that already has a live version. Only an edit can hide the live version while it is
+     * reviewed; a new record has nothing public to keep.
+     */
+    public RecordVersion submit(boolean keepPreviousVisible, Instant now) {
+        if (underReview().isPresent()) {
+            throw RecordProblems.reviewInProgress();
+        }
+        if (resubmitAfter != null && now.isBefore(resubmitAfter)) {
+            throw RecordProblems.resubmitTooEarly(resubmitAfter);
+        }
+        RecordVersion draft = currentDraft().orElseThrow(RecordProblems::nothingToSubmit);
+        draft.submit(!isEdit() || keepPreviousVisible, now);
+        updatedAt = now;
+        return draft;
+    }
+
+    /** Review opened a case for the version waiting in the queue. */
+    public boolean reviewOpened(UUID caseId, Instant now) {
+        return underReview().map(v -> v.linkCase(caseId, now)).orElse(false);
+    }
+
+    /** The case left the queue: admins are voting now. */
+    public boolean reviewStarted(Instant now) {
+        return underReview().map(v -> v.startReview(now)).orElse(false);
+    }
+
+    /**
+     * 5 approvals (or the super admin): this version goes live and the previous live
+     * version is SUPERSEDED. Returns the accepted version, or empty if it was already decided.
+     */
+    public Optional<RecordVersion> accept(UUID versionId, Instant now) {
+        Optional<RecordVersion> accepted = underReview().filter(v -> v.getId().equals(versionId));
+        accepted.ifPresent(version -> {
+            liveVersion().ifPresent(previous -> previous.supersede(now));
+            version.decide(VersionStatus.ACCEPTED, now);
+            liveVersionId = version.getId();
+            resubmitAfter = null;
+            updatedAt = now;
+        });
+        return accepted;
+    }
+
+    /**
+     * Not accepted in time. The author can submit again after the cooldown. If the edit hid
+     * the live version, it is public again automatically: isPublic() only hides a record
+     * while an edit is under review (the saga's one compensating step).
+     */
+    public Optional<RecordVersion> unaccept(UUID versionId, Duration cooldown, Instant now) {
+        Optional<RecordVersion> rejected = underReview().filter(v -> v.getId().equals(versionId));
+        rejected.ifPresent(version -> {
+            version.decide(VersionStatus.UNACCEPTED, now);
+            resubmitAfter = now.plus(cooldown);
+            updatedAt = now;
+        });
+        return rejected;
+    }
+
+    public boolean isEdit() {
+        return liveVersionId != null;
+    }
+
+    /** At most one version is ever PENDING or IN_REVIEW: submit and saveDraft refuse otherwise. */
+    public Optional<RecordVersion> underReview() {
+        return versions.stream().filter(RecordVersion::isUnderReview).findFirst();
+    }
+
     public boolean isOwnedBy(UUID userId) {
         return ownership == Ownership.OWNED && userId.equals(authorId);
     }
@@ -110,12 +179,22 @@ public class Record {
                 .max(Comparator.comparingInt(RecordVersion::getNumber));
     }
 
+    public Optional<RecordVersion> latestWithStatus(VersionStatus status) {
+        return versions.stream().filter(v -> v.getStatus() == status)
+                .max(Comparator.comparingInt(RecordVersion::getNumber));
+    }
+
     public Optional<RecordVersion> liveVersion() {
         return versions.stream().filter(v -> v.getId().equals(liveVersionId)).findFirst();
     }
 
+    /**
+     * Public when it has a live version, unless the author chose to hide it while
+     * an edit is pending or in review (keepPreviousVisible = false).
+     */
     public boolean isPublic() {
-        return lifecycle == Lifecycle.ACTIVE && liveVersionId != null;
+        boolean hiddenForReview = underReview().map(v -> !v.isKeepPreviousVisible()).orElse(false);
+        return lifecycle == Lifecycle.ACTIVE && liveVersionId != null && !hiddenForReview;
     }
 
     public UUID getId() { return id; }
@@ -123,5 +202,6 @@ public class Record {
     public UUID getAuthorId() { return authorId; }
     public Ownership getOwnership() { return ownership; }
     public Lifecycle getLifecycle() { return lifecycle; }
+    public Instant getResubmitAfter() { return resubmitAfter; }
     public List<RecordVersion> getVersions() { return List.copyOf(versions); }
 }

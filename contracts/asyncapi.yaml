@@ -6,7 +6,7 @@ info:
     Every topic, who publishes to it and who consumes it.
     One topic per producing service; each has a dead-letter topic named <topic>.DLT.
     The Kafka message key is always the envelope's aggregateId.
-    Only the identity topic is filled in so far; other services add theirs as they are built.
+    Filled in for identity, record and review so far; other services add theirs as they are built.
 
 defaultContentType: application/json
 
@@ -37,6 +37,30 @@ channels:
         $ref: '#/components/messages/AccountSelfDeletionRequested'
       UserDataPurged:
         $ref: '#/components/messages/UserDataPurged'
+  recordEvents:
+    address: record.events.v1
+    description: Records and their versions. Key = recordId.
+    messages:
+      RecordSubmitted:
+        $ref: '#/components/messages/RecordSubmitted'
+      RecordPublished:
+        $ref: '#/components/messages/RecordPublished'
+      RecordUnaccepted:
+        $ref: '#/components/messages/RecordUnaccepted'
+  reviewEvents:
+    address: review.events.v1
+    description: Review cases, clocks and outcomes. Key = subjectId, so outcomes for one record stay in order.
+    messages:
+      ReviewCaseOpened:
+        $ref: '#/components/messages/ReviewCaseOpened'
+      ReviewStarted:
+        $ref: '#/components/messages/ReviewStarted'
+      RecordAccepted:
+        $ref: '#/components/messages/RecordAccepted'
+      RecordRejectedByTimeout:
+        $ref: '#/components/messages/RecordRejectedByTimeout'
+      ReviewOverridden:
+        $ref: '#/components/messages/ReviewOverridden'
 
 operations:
   publishIdentityEvents:
@@ -52,6 +76,22 @@ operations:
   #   AccountStatusChanged         -> every service that gates writes
   #   AccountSelfDeletionRequested -> profile, record, engagement, moderation, search, notification
   #   UserDataPurged               -> notification
+  publishRecordEvents:
+    action: send
+    summary: record-service publishes through its transactional outbox.
+    channel:
+      $ref: '#/channels/recordEvents'
+  # RecordSubmitted  -> review, search (status only)
+  # RecordPublished  -> search, engagement, notification
+  # RecordUnaccepted -> notification, search
+  publishReviewEvents:
+    action: send
+    summary: review-service publishes through its transactional outbox.
+    channel:
+      $ref: '#/channels/reviewEvents'
+  # ReviewCaseOpened / ReviewStarted          -> record, profile, notification
+  # RecordAccepted / RecordRejectedByTimeout  -> record
+  # ReviewOverridden                          -> notification (audit)
 
 components:
   messages:
@@ -71,3 +111,19 @@ components:
       payload: { $ref: './schemas/identity/AccountSelfDeletionRequested.v1.schema.json' }
     UserDataPurged:
       payload: { $ref: './schemas/common/UserDataPurged.v1.schema.json' }
+    RecordSubmitted:
+      payload: { $ref: './schemas/record/RecordSubmitted.v1.schema.json' }
+    RecordPublished:
+      payload: { $ref: './schemas/record/RecordPublished.v1.schema.json' }
+    RecordUnaccepted:
+      payload: { $ref: './schemas/record/RecordUnaccepted.v1.schema.json' }
+    ReviewCaseOpened:
+      payload: { $ref: './schemas/review/ReviewCaseOpened.v1.schema.json' }
+    ReviewStarted:
+      payload: { $ref: './schemas/review/ReviewStarted.v1.schema.json' }
+    RecordAccepted:
+      payload: { $ref: './schemas/review/RecordAccepted.v1.schema.json' }
+    RecordRejectedByTimeout:
+      payload: { $ref: './schemas/review/RecordRejectedByTimeout.v1.schema.json' }
+    ReviewOverridden:
+      payload: { $ref: './schemas/review/ReviewOverridden.v1.schema.json' }
